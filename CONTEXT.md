@@ -12,6 +12,14 @@ _Avoid_: Repository contents, inferred requirements, project context
 An immutable record of the Assignment containing the user's request verbatim and each explicitly identified file's path and content digest.
 _Avoid_: Input bundle, repository snapshot, source archive
 
+**Assignment Match**:
+Exact equality between the current Assignment Manifest and the one recorded by an existing Project Guide. Only an Assignment Match permits the resolver to resume that guide as the same resolution effort.
+_Avoid_: Similar assignment, compatible assignment, partial match
+
+**Guide Start-over**:
+The user's explicit authorization to destructively replace an existing Project Guide with a fresh Draft for the current Assignment. It carries forward no candidates, resolutions, or approval from the replaced guide.
+_Avoid_: Resume, merge, automatic reset
+
 **Material Question**:
 A question whose answer would change the documented technical stack, its required capabilities, or whether it fits a Supported Path. Questions about resources, endpoints, CRUD operations, and business behavior are outside the current resolver.
 _Avoid_: Preference question, configuration question, setup prompt
@@ -76,8 +84,12 @@ _Avoid_: Unsupported Choice, dependency conflict, invalid component
 The component that reads an Assignment, resolves only its material technical-stack choices, and produces a validated Project Guide.
 _Avoid_: Decision skill, choice creator, project wizard
 
+**Resolver Acceptance Scenario**:
+An end-to-end behavioral example that fixes an Assignment and existing-guide state, exercises the Project Guide Resolver, and asserts its observable interaction and resulting Project Guide state. It excludes helper calls and exact serialized fixtures except where their effects are observable at the resolver boundary.
+_Avoid_: Helper test, JSON fixture, component test
+
 **Project Guide**:
-The complete, authoritative record of the resolved technical-stack choices and the sole generated artifact of the current Python Application Builder. Future capabilities may consume it without rereading the Assignment or making new stack decisions.
+The complete, authoritative record of the resolved technical-stack choices and the sole generated artifact of the current Python Application Builder. Each project has one Project Guide, edited in place as Draft and Approved revisions; future capabilities may consume an Approved revision without rereading the Assignment or making new stack decisions.
 _Avoid_: Decision file, configuration dump, scaffold settings
 
 **Project Guide Schema**:
@@ -89,7 +101,7 @@ The deterministic identity derived from a Project Guide's schema version, Assign
 _Avoid_: Version number, edit counter, generation run
 
 **Guide Approval**:
-The user's explicit confirmation, after reviewing all Effective Choices and their sources, of one exact Guide Revision. Silence or ambiguous assent does not qualify, and the approval does not authorize a different or subsequently changed revision.
+The user's unambiguous positive confirmation, without requiring a fixed phrase, after reviewing all Effective Choices and their sources for one exact Guide Revision. Silence, uncertainty, or requests for more work do not qualify, and the approval does not authorize a different or subsequently changed revision.
 _Avoid_: Status flag, completion marker, blanket consent
 
 **Invalid Guide Artifact**:
@@ -97,9 +109,9 @@ Data presented as a Project Guide that fails its schema or integrity rules. It h
 _Avoid_: Draft Project Guide, incomplete guide, unsupported guide
 
 **Draft Project Guide**:
-A structurally valid Project Guide whose derived state shows that it has unanswered Material Questions, unresolved Choice Conflicts, Unsupported Choices, Unsupported Combinations, or no user approval matching its current contents. It cannot authorize project generation.
+A structurally valid Project Guide whose derived state shows that it has unanswered Material Questions, unresolved Choice Conflicts, Unsupported Choices, Unsupported Combinations, or no user approval matching its current contents. It is edited in place until its current revision can be validated and approved, and it cannot authorize project generation.
 _Avoid_: Partial configuration, usable guide, best-effort guide
 
 **Approved Project Guide**:
-A Project Guide whose derived state shows that it has no unanswered Material Questions, unresolved Choice Conflicts, Unsupported Choices, or Unsupported Combinations and that the user has reviewed and confirmed its current contents. It can authorize later project generation.
+A Project Guide whose derived state shows that it has no unanswered Material Questions, unresolved Choice Conflicts, Unsupported Choices, or Unsupported Combinations and that the user has reviewed and confirmed its current revision. It can authorize later project generation; editing its authoritative contents creates a new Draft revision of the same Project Guide.
 _Avoid_: Valid file, completed questionnaire, generated configuration
