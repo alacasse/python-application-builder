@@ -20,13 +20,21 @@ _Avoid_: Preference question, configuration question, setup prompt
 A material project decision represented by a fixed name in a versioned Project Guide schema. Its schema-defined value may be scalar or structured; it preserves every candidate value with its Choice Source and records whether each candidate was incorporated or explicitly rejected by the normalized selection.
 _Avoid_: Configuration key, arbitrary setting, option
 
+**Candidate Value**:
+A schema-typed interpretation of one Project Choice that is directly stated or unambiguously entailed by its source evidence. When the evidence supports multiple materially different interpretations, each remains a separate candidate until explicitly resolved.
+_Avoid_: Likely intent, inferred preference, guessed choice
+
 **Choice Source**:
-The origin and evidence locator of a candidate Project Choice value: the Assignment, an explicit user answer, or a documented default. A default also carries the reason it was safe to use.
+The origin and evidence locator of a Candidate Value: the Assignment, an explicit user answer, or a documented default. A documented default may supply a missing Assignment choice only when it is explicitly safe for the current Supported Path, records why, and remains visible for final approval.
 _Avoid_: Provenance metadata, audit field, decision owner
 
 **Choice Conflict**:
 A derived condition in which a Project Choice has incompatible active candidate values from different sources and no explicit selection resolving them. It must be shown to the user before the Project Guide can become usable.
 _Avoid_: Automatic override, source precedence, merge result
+
+**Effective Choice**:
+The single supported value currently determined for a Project Choice from unambiguous Candidate Values or an explicit resolution. It may guide the remaining conversation without separate confirmation, but only Guide Approval confirms it.
+_Avoid_: Approved choice, assumed preference, final answer
 
 **Supported Path**:
 A combination of project choices that the current version of the Python Application Builder is able to generate. The first Supported Path is a FastAPI application with in-memory persistence.
@@ -53,7 +61,7 @@ The deterministic identity derived from a Project Guide's schema version, Assign
 _Avoid_: Version number, edit counter, generation run
 
 **Guide Approval**:
-The user's confirmation of one exact Guide Revision. It does not authorize a different or subsequently changed revision.
+The user's explicit confirmation, after reviewing all Effective Choices and their sources, of one exact Guide Revision. Silence or ambiguous assent does not qualify, and the approval does not authorize a different or subsequently changed revision.
 _Avoid_: Status flag, completion marker, blanket consent
 
 **Invalid Guide Artifact**:
