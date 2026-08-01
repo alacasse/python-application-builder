@@ -1,0 +1,393 @@
+Oui. Et il y a une distinction importante à faire :
+
+> **L’arbre de décision choisit le projet. Le fichier-guide devient l’autorité. Les autres composants exécutent ce guide sans refaire les décisions.**
+
+Ça évite qu’un sous-skill SQLAlchemy décide soudainement d’ajouter Alembic, ou qu’un skill FastAPI remplace une structure compacte par une architecture complète simplement parce qu’il préfère ça.
+
+# Architecture proposée
+
+```text
+python-application-builder
+│
+├── 1. resolve-project-guide
+│      ├── reads the assignment
+│      ├── asks only material questions
+│      ├── validates combinations
+│      └── writes .bootstrap/project-guide.yaml
+│
+├── 2. validate-project-guide
+│      └── validates schema, compatibility, and completeness
+│
+├── 3. install-quality-foundation
+│      ├── pyproject.toml
+│      ├── Ruff
+│      ├── BasedPyright
+│      ├── pytest
+│      └── quality commands
+│
+├── 4. dispatch capabilities
+│      ├── application-core
+│      ├── api-fastapi / api-flask / cli-typer
+│      ├── persistence-memory / sqlite / postgres
+│      ├── sqlalchemy / raw-sql
+│      ├── pydantic / marshmallow
+│      └── docker / migrations / external-http
+│
+├── 5. install-agent-environment
+│      ├── AGENTS.md
+│      ├── README.md
+│      └── domain implementation boundaries
+│
+└── 6. validate-bootstrap
+       ├── application starts
+       ├── smoke tests pass
+       ├── Ruff passes
+       ├── BasedPyright passes
+       └── project is ready for business code
+```
+
+## Un seul skill devrait être publiquement déclenchable
+
+Je garderais seulement `python-application-builder` comme skill exposé.
+
+Les autres seraient **internes au framework** :
+
+```text
+python-application-builder/
+├── SKILL.md
+├── internal/
+│   ├── resolve-project-guide.md
+│   ├── install-quality-foundation.md
+│   ├── scaffold-api.md
+│   ├── scaffold-persistence.md
+│   └── validate-bootstrap.md
+├── profiles/
+├── schemas/
+├── templates/
+└── scripts/
+```
+
+À moins que ton environnement fournisse une vraie notion de skill privé, je ne les enregistrerais pas comme skills autonomes découvrables. Le skill principal pourrait invoquer leurs instructions, scripts ou agents internes. Ça donne le même modèle mental sans prétendre avoir un contrôle d’accès que le système ne garantit peut-être pas.
+
+Par ailleurs, tout ce qui ne nécessite pas de jugement devrait être un **script déterministe**, pas un sous-skill :
+
+| Travail                                 | Bon propriétaire               |
+| --------------------------------------- | ------------------------------ |
+| Choisir FastAPI ou Flask                | Agent décisionnel              |
+| Déterminer les composants nécessaires   | Agent décisionnel              |
+| Produire `project-guide.yaml`           | Agent décisionnel + validateur |
+| Générer `pyproject.toml`                | Script/template                |
+| Copier les fichiers FastAPI             | Script/template                |
+| Ajouter les dépendances                 | Script                         |
+| Exécuter Ruff et BasedPyright           | Script                         |
+| Corriger une incompatibilité inattendue | Agent                          |
+
+# Le fichier-guide
+
+Je ne mettrais pas toutes les configurations détaillées de Ruff et BasedPyright dedans. Sinon, tu aurais deux autorités :
+
+1. le guide;
+2. `pyproject.toml`.
+
+Le guide devrait sélectionner un **profil versionné**. Le profil définit la configuration exacte.
+
+```yaml
+schema_version: 1
+
+project:
+  name: inventory-service
+  package_name: inventory_service
+  python_version: "3.13"
+
+application:
+  interface: api
+  framework: fastapi
+  architecture: layered
+  execution_mode: sync
+
+persistence:
+  kind: database
+  engine: sqlite
+  access: sqlalchemy
+  migrations: alembic
+
+validation:
+  library: pydantic
+
+quality:
+  profile: interview-strict-v1
+
+capabilities:
+  - application-core
+  - api-fastapi
+  - persistence-sqlite
+  - orm-sqlalchemy
+  - migrations-alembic
+  - validation-pydantic
+  - testing-pytest
+  - agent-environment
+
+decisions:
+  - choice: sqlite
+    source: user
+  - choice: sync
+    source: default
+    reason: No concurrent I/O requirement was identified.
+
+unresolved_questions: []
+```
+
+Chaque sous-système reçoit ce fichier en lecture seule. Il ne peut pas changer un choix.
+
+S’il rencontre une contradiction, il retourne une erreur structurée au skill principal :
+
+```yaml
+status: blocked
+capability: orm-sqlalchemy
+problem: sqlalchemy requires database persistence
+guide_paths:
+  - persistence.kind
+  - persistence.access
+suggested_resolution: set persistence.kind to database
+```
+
+Le skill principal retourne ensuite au résolveur. Le sous-skill ne corrige pas silencieusement le guide.
+
+# Arbre de décision et graphe d’exécution
+
+Le choix peut ressembler à un arbre :
+
+```text
+API?
+├── FastAPI
+│   └── Pydantic
+└── Flask
+    ├── Pydantic
+    └── Marshmallow
+```
+
+Mais l’exécution devrait être un **graphe de dépendances**, parce que les capacités se croisent :
+
+```text
+project-core
+    ├── quality-foundation
+    ├── api-fastapi
+    │      └── validation-pydantic
+    └── persistence-sqlite
+           └── orm-sqlalchemy
+                  └── migrations-alembic
+```
+
+Le dispatcher détermine l’ordre à partir des dépendances déclarées. Il ne repose pas sur une longue séquence codée directement dans le prompt principal.
+
+# Ruff et BasedPyright comme fondation
+
+Je suis d’accord pour leur donner un statut particulier : **ils doivent être installés avant la génération du code applicatif**, pas ajoutés à la fin.
+
+Le processus devient :
+
+```text
+create minimal project root
+    -> install quality configuration
+    -> generate application code
+    -> continuously validate generated code
+    -> run final clean gate
+```
+
+## Une autorité par préoccupation
+
+Je séparerais clairement leurs rôles :
+
+### Ruff
+
+* formatage;
+* imports;
+* erreurs syntaxiques et structurelles simples;
+* code inutilisé;
+* pratiques Python problématiques;
+* modernisation selon la version Python;
+* patterns inutilement complexes.
+
+### BasedPyright
+
+* annotations;
+* compatibilité des types;
+* `Unknown` et `Any`;
+* appels et retours incompatibles;
+* `Optional`;
+* génériques;
+* frontières entre couches et bibliothèques.
+
+Je n’utiliserais donc pas Ruff pour imposer massivement les annotations avec les règles `ANN` si BasedPyright est déjà l’autorité sur cette question. Ça évite les diagnostics en double et les règles qui ne comprennent pas exactement les mêmes cas.
+
+## Profil `interview-strict-v1`
+
+Pour BasedPyright, j’utiliserais probablement `recommended`, malgré le nom du profil. Dans BasedPyright actuel, `recommended` active tous les diagnostics comme erreurs ou avertissements et configure la CLI pour échouer aussi sur les avertissements. Il active également plusieurs contrôles propres à BasedPyright que le mode historique `strict` ne couvre pas nécessairement, notamment autour de `Any`, des imports relatifs et de certains cas de narrowing. ([BasedPyright][1])
+
+```toml
+[tool.basedpyright]
+typeCheckingMode = "recommended"
+include = ["src", "tests"]
+exclude = [
+    "**/__pycache__",
+    ".venv",
+    "migrations/versions",
+]
+pythonVersion = "3.13"
+pythonPlatform = "All"
+failOnWarnings = true
+allowedUntypedLibraries = []
+```
+
+Les bibliothèques réellement non typées pourraient être ajoutées à `allowedUntypedLibraries`, mais seulement par le capability installer qui les introduit. BasedPyright prévoit justement ce mécanisme pour contenir les types inconnus provenant de modules précis plutôt que d’affaiblir tout le projet. ([BasedPyright][1])
+
+Pour un nouveau projet, je refuserais :
+
+* une baseline BasedPyright;
+* un `ignore` couvrant un dossier complet;
+* `typeCheckingMode = "basic"`;
+* des suppressions sans règle précise;
+* un `Any` ajouté uniquement pour calmer l’outil.
+
+## Ruff
+
+Je partirais d’une sélection explicite et stable, plutôt que `ALL`, qui introduirait beaucoup de règles éditoriales peu utiles dans une entrevue.
+
+```toml
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E4",
+    "E7",
+    "E9",
+    "F",
+    "I",
+    "UP",
+    "B",
+    "C4",
+    "SIM",
+    "ARG",
+    "ASYNC",
+    "DTZ",
+    "PERF",
+    "RET",
+    "RUF",
+]
+ignore = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+```
+
+Ruff recommande d’éviter plusieurs règles qui entrent en conflit avec son propre formatter, notamment `COM812` et certaines règles d’indentation ou de guillemets. Le profil devrait donc être testé comme un ensemble cohérent, pas construit en sélectionnant toutes les catégories disponibles. ([Astral Docs][2])
+
+Certaines règles devraient être conditionnelles :
+
+```yaml
+ruff_overlays:
+  api:
+    extend_select: ["S"]
+    test_ignores:
+      - S101
+
+  cli:
+    allow_console_output: true
+
+  async:
+    extend_select: ["ASYNC"]
+```
+
+Ça empêche le profil général d’interdire `print()` dans une CLI ou de produire des règles asynchrones inutiles dans un projet entièrement synchrone.
+
+# Commandes autoritaires
+
+L’agent ne devrait pas choisir lui-même comment valider le projet.
+
+```bash
+uv run quality-fix
+uv run quality
+uv run test
+uv run app
+```
+
+Avec une sémantique stable :
+
+```text
+quality-fix
+    -> ruff check --fix
+    -> ruff format
+
+quality
+    -> ruff format --check
+    -> ruff check
+    -> basedpyright
+    -> pytest
+```
+
+Ruff fournit séparément `ruff check` et `ruff format`, et son formatter offre un mode `--check` qui échoue sans modifier les fichiers, ce qui convient au gate final. ([Astral Docs][2])
+
+# Invariants à imposer aux sous-skills
+
+Chaque capability interne devrait respecter les mêmes règles :
+
+```yaml
+capability_contract:
+  may:
+    - create files owned by the capability
+    - add declared dependencies
+    - add focused smoke tests
+    - register commands through supported project hooks
+
+  must:
+    - read project-guide.yaml
+    - remain idempotent
+    - run its focused validation
+    - preserve passing Ruff and BasedPyright checks
+    - report every created or modified file
+
+  must_not:
+    - modify project-guide.yaml
+    - change architecture decisions
+    - weaken the quality profile
+    - add blanket ignores
+    - introduce unrelated infrastructure
+    - implement business-domain behavior
+```
+
+Le point critique est **`must not weaken the quality profile`**. Un sous-skill ne devrait jamais résoudre une erreur en ajoutant une exception globale dans Ruff ou BasedPyright.
+
+# Première tranche à construire
+
+La première version pourrait rester assez petite :
+
+1. `resolve-project-guide`;
+2. schéma et validateur du guide;
+3. profil `interview-strict-v1`;
+4. `application-core`;
+5. `api-fastapi`;
+6. `persistence-memory`;
+7. validation finale.
+
+Le résultat concret serait :
+
+```text
+assignment and user choices
+    -> validated project-guide.yaml
+    -> strict Python project
+    -> FastAPI application
+    -> in-memory repository
+    -> smoke test
+    -> zero Ruff diagnostics
+    -> zero BasedPyright diagnostics
+    -> ready for business implementation
+```
+
+FastAPI/SQLite/SQLAlchemy, Flask et CLI viendraient ensuite comme capacités additionnelles. Ça permettrait de valider d’abord les deux éléments réellement structurants : **l’autorité du guide** et **l’impossibilité pour le code généré d’échapper au gate de qualité**.
+
+[1]: https://docs.basedpyright.com/latest/configuration/config-files/ "Config files - basedpyright"
+[2]: https://docs.astral.sh/ruff/formatter/?utm_source=chatgpt.com "The Ruff Formatter | Ruff"
