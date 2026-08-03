@@ -6,6 +6,8 @@
 
 - Added the normative Python engineering standard, contributor workflow, agent
   entry-point instructions, and explicit engineering-exception register.
+- Added the locked Python 3.14 quality foundation, shared local/CI command
+  owner, and isolated negative proofs for every protected failure class.
 
 ### Changed
 

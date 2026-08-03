@@ -1,0 +1,249 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+readonly UV_COMMAND="${UV_COMMAND:-uv}"
+readonly QUALITY_CACHE_ROOT="${QUALITY_CACHE_ROOT:-${TMPDIR:-/tmp}/python-application-builder-quality-cache}"
+readonly PYTHON_COMMAND=("${UV_COMMAND}" run --frozen --python 3.14)
+
+cd "${PROJECT_ROOT}"
+mkdir -p "${QUALITY_CACHE_ROOT}"
+
+fail() {
+    echo "quality: $*" >&2
+    exit 1
+}
+
+require_literal() {
+    local path="$1"
+    local expected="$2"
+    local label="$3"
+
+    grep -Fqx -- "${expected}" "${path}" || fail "${label} is missing or divergent"
+}
+
+verify_configuration() {
+    local pyproject="${1:-pyproject.toml}"
+    local workflow="${2:-.github/workflows/quality.yml}"
+
+    require_literal "${pyproject}" 'requires-python = ">=3.14,<3.15"' "Python authority"
+    require_literal "${pyproject}" 'target-version = "py314"' "Ruff Python target"
+    require_literal "${pyproject}" 'line-length = 100' "Ruff line length"
+    require_literal "${pyproject}" 'preview = false' "Ruff preview policy"
+    require_literal "${pyproject}" 'max-complexity = 8' "Ruff complexity limit"
+    require_literal "${pyproject}" 'max-branches = 10' "Ruff branch limit"
+    require_literal "${pyproject}" 'max-statements = 30' "Ruff statement limit"
+    require_literal "${pyproject}" 'typeCheckingMode = "strict"' "basedpyright mode"
+    require_literal "${pyproject}" 'pythonVersion = "3.14"' "basedpyright Python target"
+    require_literal "${pyproject}" 'venvPath = "."' "basedpyright environment root"
+    require_literal "${pyproject}" 'venv = ".venv"' "basedpyright environment"
+    require_literal "${pyproject}" \
+        'include = ["skills/project-guide-resolver/scripts", "tests"]' \
+        "basedpyright include scope"
+    require_literal "${pyproject}" 'filterwarnings = ["error"]' "pytest warning policy"
+    require_literal "${pyproject}" 'branch = true' "branch coverage"
+    require_literal "${pyproject}" 'source = ["skills/project-guide-resolver/scripts"]' \
+        "coverage source scope"
+    require_literal "${workflow}" '      - run: ./scripts/quality prove' \
+        "CI command ownership"
+    require_literal "docs/engineering-exceptions.md" 'None.' "engineering exception register"
+}
+
+has_python_tests() {
+    find tests -type f -name 'test_*.py' -print -quit 2>/dev/null | grep -q .
+}
+
+has_production_python() {
+    find skills/project-guide-resolver/scripts -type f -name '*.py' -print -quit 2>/dev/null \
+        | grep -q .
+}
+
+run_tests() {
+    if has_python_tests; then
+        "${PYTHON_COMMAND[@]}" pytest "$@"
+    else
+        echo "quality: no Python tests yet; pytest is not applicable"
+    fi
+}
+
+run_bandit() {
+    if has_production_python; then
+        "${PYTHON_COMMAND[@]}" bandit -q -r skills/project-guide-resolver/scripts
+    else
+        echo "quality: no production Python yet; Bandit is not applicable"
+    fi
+}
+
+run_fast() {
+    verify_configuration
+    "${PYTHON_COMMAND[@]}" ruff format --check .
+    "${PYTHON_COMMAND[@]}" ruff check .
+    "${PYTHON_COMMAND[@]}" basedpyright --warnings
+    run_bandit
+    run_tests -m "not behavioral"
+}
+
+check_coverage_json() {
+    local report="$1"
+
+    "${PYTHON_COMMAND[@]}" python -c '
+import json
+import sys
+from pathlib import Path
+
+totals = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))["totals"]
+statement = 100.0 if totals["num_statements"] == 0 else (
+    100.0 * totals["covered_lines"] / totals["num_statements"]
+)
+branch = 100.0 if totals["num_branches"] == 0 else (
+    100.0 * totals["covered_branches"] / totals["num_branches"]
+)
+failures = []
+if statement < 90.0:
+    failures.append(f"statement coverage {statement:.2f}% is below 90.00%")
+if branch < 90.0:
+    failures.append(f"branch coverage {branch:.2f}% is below 90.00%")
+if failures:
+    print("; ".join(failures), file=sys.stderr)
+    raise SystemExit(1)
+print(f"statement coverage: {statement:.2f}%")
+print(f"branch coverage: {branch:.2f}%")
+' "${report}"
+}
+
+run_coverage() (
+    if ! has_production_python; then
+        echo "quality: no production Python yet; coverage is not applicable"
+        return
+    fi
+
+    local proof_dir
+    proof_dir="$(mktemp -d "${TMPDIR:-/tmp}/python-application-builder-coverage.XXXXXX")"
+    trap 'rm -rf -- "${proof_dir}"' EXIT
+
+    "${PYTHON_COMMAND[@]}" coverage erase
+    COVERAGE_PROCESS_START="${PROJECT_ROOT}/pyproject.toml" \
+        "${PYTHON_COMMAND[@]}" coverage run --source=. -m pytest
+    "${PYTHON_COMMAND[@]}" coverage combine
+    "${PYTHON_COMMAND[@]}" coverage json \
+        --include='skills/project-guide-resolver/scripts/*' \
+        -o "${proof_dir}/coverage.json"
+    check_coverage_json "${proof_dir}/coverage.json"
+)
+
+run_dependency_audit() {
+    "${PYTHON_COMMAND[@]}" pip-audit --strict --cache-dir "${QUALITY_CACHE_ROOT}/pip-audit"
+}
+
+run_complete() {
+    run_fast
+    run_coverage
+    run_tests
+    run_dependency_audit
+}
+
+expect_failure() {
+    local label="$1"
+    local expected="$2"
+    shift 2
+
+    local output
+    local status
+    set +e
+    output="$("$@" 2>&1)"
+    status=$?
+    set -e
+    if [[ ${status} -eq 0 ]]; then
+        fail "negative proof '${label}' unexpectedly passed"
+    fi
+    if ! grep -Fq -- "${expected}" <<<"${output}"; then
+        echo "${output}" >&2
+        fail "negative proof '${label}' failed for the wrong reason; expected '${expected}'"
+    fi
+    echo "proof: ${label} rejected as expected"
+}
+
+run_prove() (
+    run_complete
+
+    local proof_dir
+    proof_dir="$(mktemp -d "${TMPDIR:-/tmp}/python-application-builder-proof.XXXXXX")"
+    trap 'rm -rf -- "${proof_dir}"' EXIT
+
+    cp tests/quality-proof/formatting.txt "${proof_dir}/formatting.py"
+    cp tests/quality-proof/lint.txt "${proof_dir}/lint.py"
+    cp tests/quality-proof/complexity.txt "${proof_dir}/complexity.py"
+    cp tests/quality-proof/branches.txt "${proof_dir}/branches.py"
+    cp tests/quality-proof/statements.txt "${proof_dir}/statements.py"
+    cp tests/quality-proof/typing.txt "${proof_dir}/typing.py"
+    cp tests/quality-proof/warning.txt "${proof_dir}/test_warning.py"
+    cp tests/quality-proof/security.txt "${proof_dir}/security.py"
+
+    expect_failure "formatting" "Would reformat" \
+        "${PYTHON_COMMAND[@]}" ruff format --check "${proof_dir}/formatting.py"
+    expect_failure "lint" "F821" \
+        "${PYTHON_COMMAND[@]}" ruff check --select F821 "${proof_dir}/lint.py"
+    expect_failure "cyclomatic complexity" "C901" \
+        "${PYTHON_COMMAND[@]}" ruff check --select C901 "${proof_dir}/complexity.py"
+    expect_failure "branch complexity" "PLR0912" \
+        "${PYTHON_COMMAND[@]}" ruff check --select PLR0912 "${proof_dir}/branches.py"
+    expect_failure "statement complexity" "PLR0915" \
+        "${PYTHON_COMMAND[@]}" ruff check --select PLR0915 "${proof_dir}/statements.py"
+    expect_failure "strict typing" "reportReturnType" \
+        "${PYTHON_COMMAND[@]}" basedpyright --warnings "${proof_dir}/typing.py"
+    expect_failure "warning" "UserWarning: proof warning" \
+        "${PYTHON_COMMAND[@]}" pytest -c pyproject.toml "${proof_dir}/test_warning.py"
+    expect_failure "source security" "B307" \
+        "${PYTHON_COMMAND[@]}" bandit -q "${proof_dir}/security.py"
+    expect_failure "statement coverage" "statement coverage 80.00% is below 90.00%" \
+        check_coverage_json tests/quality-proof/low-statement-coverage.json
+    expect_failure "branch coverage" "branch coverage 80.00% is below 90.00%" \
+        check_coverage_json tests/quality-proof/low-branch-coverage.json
+
+    cp pyproject.toml "${proof_dir}/weak-pyproject.toml"
+    sed -i 's/max-complexity = 8/max-complexity = 9/' "${proof_dir}/weak-pyproject.toml"
+    expect_failure "configuration" "Ruff complexity limit is missing or divergent" \
+        verify_configuration "${proof_dir}/weak-pyproject.toml" .github/workflows/quality.yml
+
+    cp pyproject.toml "${proof_dir}/narrow-pyproject.toml"
+    sed -i 's/, "tests"//' "${proof_dir}/narrow-pyproject.toml"
+    expect_failure "scope" "basedpyright include scope is missing or divergent" \
+        verify_configuration "${proof_dir}/narrow-pyproject.toml" .github/workflows/quality.yml
+
+    cp .github/workflows/quality.yml "${proof_dir}/divergent-quality.yml"
+    sed -i 's#./scripts/quality prove#uv run ruff check .#' \
+        "${proof_dir}/divergent-quality.yml"
+    expect_failure "CI ownership" "CI command ownership is missing or divergent" \
+        verify_configuration pyproject.toml "${proof_dir}/divergent-quality.yml"
+
+    printf '%s\n' '#!/usr/bin/env bash' \
+        'echo "synthetic strict dependency audit failure" >&2' \
+        'exit 23' >"${proof_dir}/uv"
+    chmod +x "${proof_dir}/uv"
+    expect_failure "dependency audit propagation" "synthetic strict dependency audit failure" \
+        env PATH="${proof_dir}:${PATH}" UV_COMMAND=uv "${SCRIPT_DIR}/quality" __dependency-audit
+)
+
+usage() {
+    echo "usage: ./scripts/quality {fast|complete|prove}" >&2
+    exit 2
+}
+
+case "${1:-}" in
+    fast)
+        run_fast
+        ;;
+    complete)
+        run_complete
+        ;;
+    prove)
+        run_prove
+        ;;
+    __dependency-audit)
+        run_dependency_audit
+        ;;
+    *)
+        usage
+        ;;
+esac

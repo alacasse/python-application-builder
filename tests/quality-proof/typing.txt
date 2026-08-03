@@ -1,0 +1,2 @@
+def wrong_return_type() -> str:
+    return 1

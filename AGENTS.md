@@ -12,10 +12,9 @@ design input and is not an engineering authority.
 
 ## Quality gate first
 
-Do not write production Python until the source-controlled quality gate has
-been installed and its `prove` gate has passed. At present this repository has
-no Python metadata, lockfile, command owner, or quality gate, so production code
-is blocked until a dedicated quality-foundation change establishes them.
+The source-controlled quality gate is installed and its negative proofs pass.
+Use `./scripts/quality fast`, `./scripts/quality complete`, and
+`./scripts/quality prove`; these commands own the local and CI check lists.
 
 Every non-trivial implementation slice must pass `fast`. Milestones and merge
 must pass `complete`. Changes to gate commands, configuration, checked scope, or

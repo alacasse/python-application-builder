@@ -1,0 +1,76 @@
+[project]
+name = "python-application-builder"
+version = "0.1.0"
+description = "Evidence-first Project Guide Resolver"
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "jsonschema>=4.26,<5",
+    "packaging>=26,<27",
+]
+
+[dependency-groups]
+dev = [
+    "bandit>=1.9,<2",
+    "basedpyright>=1.39.9,<1.40",
+    "coverage>=7.15.2,<7.16",
+    "pip-audit>=2.10,<3",
+    "pytest>=9.1.1,<9.2",
+    "ruff>=0.15.22,<0.16",
+]
+
+[tool.uv]
+package = false
+required-version = ">=0.11.6,<0.12"
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+preview = false
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "I",
+    "UP",
+    "B",
+    "SIM",
+    "RUF",
+    "C901",
+    "PLR0912",
+    "PLR0915",
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 8
+
+[tool.ruff.lint.pylint]
+max-branches = 10
+max-statements = 30
+
+[tool.basedpyright]
+typeCheckingMode = "strict"
+pythonVersion = "3.14"
+venvPath = "."
+venv = ".venv"
+include = ["skills/project-guide-resolver/scripts", "tests"]
+
+[tool.pytest.ini_options]
+addopts = ["--strict-config", "--strict-markers", "-ra"]
+filterwarnings = ["error"]
+testpaths = ["tests"]
+xfail_strict = true
+markers = [
+    "behavioral: end-to-end resolver acceptance scenarios",
+]
+
+[tool.coverage.run]
+branch = true
+parallel = true
+patch = ["subprocess"]
+relative_files = true
+source = ["skills/project-guide-resolver/scripts"]
+
+[tool.coverage.report]
+show_missing = true

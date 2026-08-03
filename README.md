@@ -7,10 +7,10 @@ implementation has not started.
 
 ## Development status
 
-The Python quality foundation is **not installed yet**. There is no project
-metadata, lockfile, command owner, or proven quality gate. Production Python is
-therefore blocked until a dedicated quality-foundation change installs and
-proves the required gate.
+The Python 3.14 quality foundation is installed and proven. Run
+`./scripts/quality fast` during implementation, `./scripts/quality complete`
+for milestones, and `./scripts/quality prove` after changing the gate or its
+scope. The Project Guide Resolver itself is not implemented yet.
 
 ## Start here
 

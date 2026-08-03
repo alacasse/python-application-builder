@@ -1,0 +1,5 @@
+import warnings
+
+
+def test_warning_is_an_error() -> None:
+    warnings.warn("proof warning", UserWarning)

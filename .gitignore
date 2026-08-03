@@ -1,2 +1,9 @@
 # Optional local repository analysis
 graphify-out/
+
+# Python development artifacts
+.coverage
+.coverage.*
+.pytest_cache/
+.venv/
+__pycache__/

@@ -9,28 +9,26 @@ Approved deviations, if any, are recorded in
 [docs/engineering-exceptions.md](docs/engineering-exceptions.md). Read both
 before working on Python code, tests, dependencies, tooling, or CI.
 
-## Current readiness
+## Quality commands
 
-The repository is currently documentation-only. It does not yet contain Python
-project metadata, `uv.lock`, a quality command owner, or a proven quality gate.
-That means production Python is not ready to be added.
+The quality foundation targets Python 3.14, commits exact dependency resolution
+in `uv.lock`, and uses one command owner locally and in CI:
 
-The first implementation change must be a dedicated quality-foundation slice
-that:
+```bash
+./scripts/quality fast
+./scripts/quality complete
+./scripts/quality prove
+```
 
-1. targets Python 3.14 in project metadata, local tooling, tests, and CI;
-2. commits the exact dependency resolution in `uv.lock`;
-3. installs the source-controlled Ruff, basedpyright, pytest, coverage, Bandit,
-   and pip-audit configuration described by the engineering standard;
-4. provides one repository command owner with `fast`, `complete`, and `prove`
-   gates;
-5. demonstrates that `prove` rejects every required negative fixture before
-   any production Python is written; and
-6. replaces the temporary readiness notices in `README.md`, `AGENTS.md`, and
-   this file with the proven commands and current status.
+`fast` runs the check-only Ruff formatter and linter, strict basedpyright,
+Bandit, and non-behavioral tests. `complete` adds independent statement and
+branch coverage gates, behavioral tests, the full applicable suite, and strict
+dependency audit. `prove` first runs `complete`, then demonstrates that every
+protected negative fixture is rejected for the intended reason.
 
-Until that slice lands, do not substitute undocumented ad hoc commands and do
-not claim the repository meets the gate.
+The initial `prove` run passed before production Python was added. Checks with
+no applicable production or test files reported that fact rather than claiming
+synthetic coverage.
 
 ## Development workflow
 

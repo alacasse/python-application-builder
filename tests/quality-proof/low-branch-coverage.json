@@ -1,0 +1,8 @@
+{
+  "totals": {
+    "num_statements": 10,
+    "covered_lines": 10,
+    "num_branches": 10,
+    "covered_branches": 8
+  }
+}
