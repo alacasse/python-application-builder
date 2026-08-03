@@ -54,7 +54,7 @@ typeCheckingMode = "strict"
 pythonVersion = "3.14"
 venvPath = "."
 venv = ".venv"
-include = ["skills/project-guide-resolver/scripts", "tests"]
+include = ["scripts", "skills/project-guide-resolver/scripts", "tests"]
 
 [tool.pytest.ini_options]
 addopts = ["--strict-config", "--strict-markers", "-ra"]
@@ -70,7 +70,7 @@ branch = true
 parallel = true
 patch = ["subprocess"]
 relative_files = true
-source = ["skills/project-guide-resolver/scripts"]
+source = ["scripts", "skills/project-guide-resolver/scripts"]
 
 [tool.coverage.report]
 show_missing = true

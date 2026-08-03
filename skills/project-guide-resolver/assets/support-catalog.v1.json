@@ -1,0 +1,287 @@
+{
+  "schema_version": "1",
+  "prereleases_supported": false,
+  "supported_version_ranges": {
+    "basedpyright": ">=1.39.9,<1.40",
+    "coverage": ">=7.15.2,<7.16",
+    "fastapi": ">=0.139.2,<0.140",
+    "httpx2": ">=2.7.0,<2.8",
+    "pydantic": ">=2.13.4,<2.14",
+    "pydantic-settings": ">=2.14.2,<2.15",
+    "pytest": ">=9.1.1,<9.2",
+    "ruff": ">=0.15.22,<0.16",
+    "uv": ">=0.11.29,<0.12",
+    "uvicorn": ">=0.52.0,<0.53"
+  },
+  "choices": {
+    "python_runtime": {
+      "value_kind": "component",
+      "assignment_required": false,
+      "supported_values": [{"kind": "component", "name": "python", "version": ">=3.14,<3.15"}],
+      "default": {"value": {"kind": "component", "name": "python", "version": ">=3.14,<3.15"}, "rationale": "Python 3.14 is the sole runtime supported by catalog 1."}
+    },
+    "application_interface": {
+      "value_kind": "literal",
+      "assignment_required": true,
+      "supported_values": [{"kind": "literal", "value": "http_json_api"}],
+      "default": null
+    },
+    "web_framework": {
+      "value_kind": "component",
+      "assignment_required": true,
+      "supported_values": [{"kind": "component", "name": "fastapi", "version": ">=0.139.2,<0.140"}],
+      "default": null
+    },
+    "application_server": {
+      "value_kind": "component",
+      "assignment_required": false,
+      "supported_values": [{"kind": "component", "name": "uvicorn", "version": ">=0.52.0,<0.53"}],
+      "default": {"value": {"kind": "component", "name": "uvicorn", "version": ">=0.52.0,<0.53"}, "rationale": "Uvicorn is the application server for the sole Supported Path in catalog 1."}
+    },
+    "validation_library": {
+      "value_kind": "component",
+      "assignment_required": false,
+      "supported_values": [{"kind": "component", "name": "pydantic", "version": ">=2.13.4,<2.14"}],
+      "default": {"value": {"kind": "component", "name": "pydantic", "version": ">=2.13.4,<2.14"}, "rationale": "Pydantic v2 is the validation library for the sole Supported Path in catalog 1."}
+    },
+    "configuration_library": {
+      "value_kind": "component",
+      "assignment_required": false,
+      "supported_values": [{"kind": "component", "name": "pydantic-settings", "version": ">=2.14.2,<2.15"}],
+      "default": {"value": {"kind": "component", "name": "pydantic-settings", "version": ">=2.14.2,<2.15"}, "rationale": "pydantic-settings is the configuration library for the sole Supported Path in catalog 1."}
+    },
+    "dependency_manager": {
+      "value_kind": "component",
+      "assignment_required": false,
+      "supported_values": [{"kind": "component", "name": "uv", "version": ">=0.11.29,<0.12"}],
+      "default": {"value": {"kind": "component", "name": "uv", "version": ">=0.11.29,<0.12"}, "rationale": "uv is the dependency manager for the sole Supported Path in catalog 1."}
+    },
+    "persistence": {
+      "value_kind": "literal",
+      "assignment_required": true,
+      "supported_values": [{"kind": "literal", "value": "process_memory"}],
+      "default": null
+    },
+    "database": {
+      "value_kind": "absence",
+      "assignment_required": false,
+      "supported_values": [{"kind": "absence"}],
+      "default": {"value": {"kind": "absence"}, "rationale": "The process-memory Supported Path has no database."}
+    },
+    "orm": {
+      "value_kind": "absence",
+      "assignment_required": false,
+      "supported_values": [{"kind": "absence"}],
+      "default": {"value": {"kind": "absence"}, "rationale": "The process-memory Supported Path has no ORM."}
+    },
+    "migration_tool": {
+      "value_kind": "absence",
+      "assignment_required": false,
+      "supported_values": [{"kind": "absence"}],
+      "default": {"value": {"kind": "absence"}, "rationale": "The process-memory Supported Path has no migration tool."}
+    },
+    "quality_profile": {
+      "value_kind": "literal",
+      "assignment_required": false,
+      "supported_values": [{"kind": "literal", "value": "strict-v1"}],
+      "default": {"value": {"kind": "literal", "value": "strict-v1"}, "rationale": "strict-v1 is the sole Quality Profile in catalog 1."}
+    },
+    "test_framework": {
+      "value_kind": "component",
+      "assignment_required": false,
+      "supported_values": [{"kind": "component", "name": "pytest", "version": ">=9.1.1,<9.2"}],
+      "default": {"value": {"kind": "component", "name": "pytest", "version": ">=9.1.1,<9.2"}, "rationale": "pytest is the test framework for strict-v1."}
+    },
+    "http_test_client": {
+      "value_kind": "component",
+      "assignment_required": false,
+      "supported_values": [{"kind": "component", "name": "httpx2", "version": ">=2.7.0,<2.8"}],
+      "default": {"value": {"kind": "component", "name": "httpx2", "version": ">=2.7.0,<2.8"}, "rationale": "HTTPX2 is the test client supported by strict-v1."}
+    },
+    "coverage_tool": {
+      "value_kind": "component",
+      "assignment_required": false,
+      "supported_values": [{"kind": "component", "name": "coverage", "version": ">=7.15.2,<7.16"}],
+      "default": {"value": {"kind": "component", "name": "coverage", "version": ">=7.15.2,<7.16"}, "rationale": "Coverage.py is the coverage tool for strict-v1."}
+    },
+    "formatter": {
+      "value_kind": "component",
+      "assignment_required": false,
+      "supported_values": [{"kind": "component", "name": "ruff", "version": ">=0.15.22,<0.16"}],
+      "default": {"value": {"kind": "component", "name": "ruff", "version": ">=0.15.22,<0.16"}, "rationale": "Ruff is the formatter for strict-v1."}
+    },
+    "linter": {
+      "value_kind": "component",
+      "assignment_required": false,
+      "supported_values": [{"kind": "component", "name": "ruff", "version": ">=0.15.22,<0.16"}],
+      "default": {"value": {"kind": "component", "name": "ruff", "version": ">=0.15.22,<0.16"}, "rationale": "Ruff is the linter for strict-v1."}
+    },
+    "type_checker": {
+      "value_kind": "component",
+      "assignment_required": false,
+      "supported_values": [{"kind": "component", "name": "basedpyright", "version": ">=1.39.9,<1.40"}],
+      "default": {"value": {"kind": "component", "name": "basedpyright", "version": ">=1.39.9,<1.40"}, "rationale": "BasedPyright is the type checker for strict-v1."}
+    },
+    "application_execution": {
+      "value_kind": "literal",
+      "assignment_required": false,
+      "supported_values": [{"kind": "literal", "value": "host"}],
+      "default": {"value": {"kind": "literal", "value": "host"}, "rationale": "Applications execute on the host in the sole Supported Path."}
+    },
+    "test_execution": {
+      "value_kind": "literal",
+      "assignment_required": false,
+      "supported_values": [{"kind": "literal", "value": "host"}],
+      "default": {"value": {"kind": "literal", "value": "host"}, "rationale": "Tests execute on the host in the sole Supported Path."}
+    },
+    "deployment_packaging": {
+      "value_kind": "component",
+      "assignment_required": false,
+      "supported_values": [{"kind": "component", "name": "docker"}],
+      "default": {"value": {"kind": "component", "name": "docker"}, "rationale": "Docker is the deployment packaging for the sole Supported Path."}
+    },
+    "authentication": {
+      "value_kind": "absence",
+      "assignment_required": false,
+      "supported_values": [{"kind": "absence"}],
+      "default": {"value": {"kind": "absence"}, "rationale": "Authentication is absent from the sole Supported Path."}
+    },
+    "external_http": {
+      "value_kind": "absence",
+      "assignment_required": false,
+      "supported_values": [{"kind": "absence"}],
+      "default": {"value": {"kind": "absence"}, "rationale": "External HTTP integration is absent from the sole Supported Path."}
+    },
+    "cache": {
+      "value_kind": "absence",
+      "assignment_required": false,
+      "supported_values": [{"kind": "absence"}],
+      "default": {"value": {"kind": "absence"}, "rationale": "A cache is absent from the sole Supported Path."}
+    },
+    "background_jobs": {
+      "value_kind": "absence",
+      "assignment_required": false,
+      "supported_values": [{"kind": "absence"}],
+      "default": {"value": {"kind": "absence"}, "rationale": "Background jobs are absent from the sole Supported Path."}
+    },
+    "message_broker": {
+      "value_kind": "absence",
+      "assignment_required": false,
+      "supported_values": [{"kind": "absence"}],
+      "default": {"value": {"kind": "absence"}, "rationale": "A message broker is absent from the sole Supported Path."}
+    },
+    "logging": {
+      "value_kind": "component",
+      "assignment_required": false,
+      "supported_values": [{"kind": "component", "name": "python-standard-library-logging"}],
+      "default": {"value": {"kind": "component", "name": "python-standard-library-logging"}, "rationale": "Python standard-library logging is the supported logging component."}
+    },
+    "metrics": {
+      "value_kind": "absence",
+      "assignment_required": false,
+      "supported_values": [{"kind": "absence"}],
+      "default": {"value": {"kind": "absence"}, "rationale": "Metrics are absent from the sole Supported Path."}
+    },
+    "tracing": {
+      "value_kind": "absence",
+      "assignment_required": false,
+      "supported_values": [{"kind": "absence"}],
+      "default": {"value": {"kind": "absence"}, "rationale": "Tracing is absent from the sole Supported Path."}
+    },
+    "error_reporting": {
+      "value_kind": "absence",
+      "assignment_required": false,
+      "supported_values": [{"kind": "absence"}],
+      "default": {"value": {"kind": "absence"}, "rationale": "Error reporting is absent from the sole Supported Path."}
+    },
+    "ci": {
+      "value_kind": "component",
+      "assignment_required": false,
+      "supported_values": [{"kind": "component", "name": "github-actions"}],
+      "default": {"value": {"kind": "component", "name": "github-actions"}, "rationale": "GitHub Actions is the delivery automation for the sole Supported Path."}
+    },
+    "container_orchestrator": {
+      "value_kind": "absence",
+      "assignment_required": false,
+      "supported_values": [{"kind": "absence"}],
+      "default": {"value": {"kind": "absence"}, "rationale": "A container orchestrator is absent from the sole Supported Path."}
+    },
+    "deployment_platform": {
+      "value_kind": "absence",
+      "assignment_required": false,
+      "supported_values": [{"kind": "absence"}],
+      "default": {"value": {"kind": "absence"}, "rationale": "A deployment platform is absent from the sole Supported Path."}
+    },
+    "secrets_source": {
+      "value_kind": "literal",
+      "assignment_required": false,
+      "supported_values": [{"kind": "literal", "value": "environment"}],
+      "default": {"value": {"kind": "literal", "value": "environment"}, "rationale": "Environment values are the secrets source for the sole Supported Path."}
+    },
+    "secrets_manager": {
+      "value_kind": "absence",
+      "assignment_required": false,
+      "supported_values": [{"kind": "absence"}],
+      "default": {"value": {"kind": "absence"}, "rationale": "A secrets manager is absent from the sole Supported Path."}
+    },
+    "additional_components": {
+      "value_kind": "component_list",
+      "assignment_required": false,
+      "supported_values": [{"kind": "component_list", "items": []}],
+      "default": {"value": {"kind": "component_list", "items": []}, "rationale": "Catalog 1 supports no Additional Components."}
+    }
+  },
+  "quality_profiles": {
+    "strict-v1": {
+      "statement_coverage_minimum": 90,
+      "branch_coverage_minimum": 90,
+      "formatter": "ruff",
+      "linter": "ruff",
+      "type_checker": "basedpyright",
+      "test_framework": "pytest"
+    }
+  },
+  "supported_paths": [
+    {
+      "id": "fastapi-process-memory-v1",
+      "choices": {
+        "python_runtime": {"kind": "component", "name": "python", "version": ">=3.14,<3.15"},
+        "application_interface": {"kind": "literal", "value": "http_json_api"},
+        "web_framework": {"kind": "component", "name": "fastapi", "version": ">=0.139.2,<0.140"},
+        "application_server": {"kind": "component", "name": "uvicorn", "version": ">=0.52.0,<0.53"},
+        "validation_library": {"kind": "component", "name": "pydantic", "version": ">=2.13.4,<2.14"},
+        "configuration_library": {"kind": "component", "name": "pydantic-settings", "version": ">=2.14.2,<2.15"},
+        "dependency_manager": {"kind": "component", "name": "uv", "version": ">=0.11.29,<0.12"},
+        "persistence": {"kind": "literal", "value": "process_memory"},
+        "database": {"kind": "absence"},
+        "orm": {"kind": "absence"},
+        "migration_tool": {"kind": "absence"},
+        "quality_profile": {"kind": "literal", "value": "strict-v1"},
+        "test_framework": {"kind": "component", "name": "pytest", "version": ">=9.1.1,<9.2"},
+        "http_test_client": {"kind": "component", "name": "httpx2", "version": ">=2.7.0,<2.8"},
+        "coverage_tool": {"kind": "component", "name": "coverage", "version": ">=7.15.2,<7.16"},
+        "formatter": {"kind": "component", "name": "ruff", "version": ">=0.15.22,<0.16"},
+        "linter": {"kind": "component", "name": "ruff", "version": ">=0.15.22,<0.16"},
+        "type_checker": {"kind": "component", "name": "basedpyright", "version": ">=1.39.9,<1.40"},
+        "application_execution": {"kind": "literal", "value": "host"},
+        "test_execution": {"kind": "literal", "value": "host"},
+        "deployment_packaging": {"kind": "component", "name": "docker"},
+        "authentication": {"kind": "absence"},
+        "external_http": {"kind": "absence"},
+        "cache": {"kind": "absence"},
+        "background_jobs": {"kind": "absence"},
+        "message_broker": {"kind": "absence"},
+        "logging": {"kind": "component", "name": "python-standard-library-logging"},
+        "metrics": {"kind": "absence"},
+        "tracing": {"kind": "absence"},
+        "error_reporting": {"kind": "absence"},
+        "ci": {"kind": "component", "name": "github-actions"},
+        "container_orchestrator": {"kind": "absence"},
+        "deployment_platform": {"kind": "absence"},
+        "secrets_source": {"kind": "literal", "value": "environment"},
+        "secrets_manager": {"kind": "absence"},
+        "additional_components": {"kind": "component_list", "items": []}
+      }
+    }
+  ]
+}

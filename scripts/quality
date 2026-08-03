@@ -27,27 +27,12 @@ verify_configuration() {
     local pyproject="${1:-pyproject.toml}"
     local workflow="${2:-.github/workflows/quality.yml}"
 
-    require_literal "${pyproject}" 'requires-python = ">=3.14,<3.15"' "Python authority"
-    require_literal "${pyproject}" 'target-version = "py314"' "Ruff Python target"
-    require_literal "${pyproject}" 'line-length = 100' "Ruff line length"
-    require_literal "${pyproject}" 'preview = false' "Ruff preview policy"
-    require_literal "${pyproject}" 'max-complexity = 8' "Ruff complexity limit"
-    require_literal "${pyproject}" 'max-branches = 10' "Ruff branch limit"
-    require_literal "${pyproject}" 'max-statements = 30' "Ruff statement limit"
-    require_literal "${pyproject}" 'typeCheckingMode = "strict"' "basedpyright mode"
-    require_literal "${pyproject}" 'pythonVersion = "3.14"' "basedpyright Python target"
-    require_literal "${pyproject}" 'venvPath = "."' "basedpyright environment root"
-    require_literal "${pyproject}" 'venv = ".venv"' "basedpyright environment"
-    require_literal "${pyproject}" \
-        'include = ["skills/project-guide-resolver/scripts", "tests"]' \
-        "basedpyright include scope"
-    require_literal "${pyproject}" 'filterwarnings = ["error"]' "pytest warning policy"
-    require_literal "${pyproject}" 'branch = true' "branch coverage"
-    require_literal "${pyproject}" 'source = ["skills/project-guide-resolver/scripts"]' \
-        "coverage source scope"
+    "${PYTHON_COMMAND[@]}" python scripts/quality_tools.py verify-config "${pyproject}" \
+        || return 1
     require_literal "${workflow}" '      - run: ./scripts/quality prove' \
         "CI command ownership"
-    require_literal "docs/engineering-exceptions.md" 'None.' "engineering exception register"
+    "${PYTHON_COMMAND[@]}" python scripts/quality_tools.py verify-exceptions \
+        docs/engineering-exceptions.md || return 1
 }
 
 has_python_tests() {
@@ -55,7 +40,8 @@ has_python_tests() {
 }
 
 has_production_python() {
-    find skills/project-guide-resolver/scripts -type f -name '*.py' -print -quit 2>/dev/null \
+    find scripts skills/project-guide-resolver/scripts \
+        -type f -name '*.py' -print -quit 2>/dev/null \
         | grep -q .
 }
 
@@ -69,7 +55,7 @@ run_tests() {
 
 run_bandit() {
     if has_production_python; then
-        "${PYTHON_COMMAND[@]}" bandit -q -r skills/project-guide-resolver/scripts
+        "${PYTHON_COMMAND[@]}" bandit -q -r scripts skills/project-guide-resolver/scripts
     else
         echo "quality: no production Python yet; Bandit is not applicable"
     fi
@@ -85,31 +71,7 @@ run_fast() {
 }
 
 check_coverage_json() {
-    local report="$1"
-
-    "${PYTHON_COMMAND[@]}" python -c '
-import json
-import sys
-from pathlib import Path
-
-totals = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))["totals"]
-statement = 100.0 if totals["num_statements"] == 0 else (
-    100.0 * totals["covered_lines"] / totals["num_statements"]
-)
-branch = 100.0 if totals["num_branches"] == 0 else (
-    100.0 * totals["covered_branches"] / totals["num_branches"]
-)
-failures = []
-if statement < 90.0:
-    failures.append(f"statement coverage {statement:.2f}% is below 90.00%")
-if branch < 90.0:
-    failures.append(f"branch coverage {branch:.2f}% is below 90.00%")
-if failures:
-    print("; ".join(failures), file=sys.stderr)
-    raise SystemExit(1)
-print(f"statement coverage: {statement:.2f}%")
-print(f"branch coverage: {branch:.2f}%")
-' "${report}"
+    "${PYTHON_COMMAND[@]}" python scripts/quality_tools.py check-coverage "$1"
 }
 
 run_coverage() (
@@ -127,7 +89,7 @@ run_coverage() (
         "${PYTHON_COMMAND[@]}" coverage run --source=. -m pytest
     "${PYTHON_COMMAND[@]}" coverage combine
     "${PYTHON_COMMAND[@]}" coverage json \
-        --include='skills/project-guide-resolver/scripts/*' \
+        --include='scripts/*.py,skills/project-guide-resolver/scripts/*' \
         -o "${proof_dir}/coverage.json"
     check_coverage_json "${proof_dir}/coverage.json"
 )
@@ -206,10 +168,42 @@ run_prove() (
     expect_failure "configuration" "Ruff complexity limit is missing or divergent" \
         verify_configuration "${proof_dir}/weak-pyproject.toml" .github/workflows/quality.yml
 
+    cp pyproject.toml "${proof_dir}/weakened-ruff.toml"
+    sed -i '/    "SIM",/d' "${proof_dir}/weakened-ruff.toml"
+    expect_failure "Ruff configuration" "Ruff selection is missing or divergent" \
+        verify_configuration "${proof_dir}/weakened-ruff.toml" .github/workflows/quality.yml
+
+    cp pyproject.toml "${proof_dir}/weakened-pytest.toml"
+    sed -i 's/, "--strict-markers"//' "${proof_dir}/weakened-pytest.toml"
+    expect_failure "pytest configuration" "pytest strict options is missing or divergent" \
+        verify_configuration "${proof_dir}/weakened-pytest.toml" .github/workflows/quality.yml
+
     cp pyproject.toml "${proof_dir}/narrow-pyproject.toml"
     sed -i 's/, "tests"//' "${proof_dir}/narrow-pyproject.toml"
     expect_failure "scope" "basedpyright include scope is missing or divergent" \
         verify_configuration "${proof_dir}/narrow-pyproject.toml" .github/workflows/quality.yml
+
+    cp pyproject.toml "${proof_dir}/excluded-ruff.toml"
+    sed -i '/target-version = "py314"/a exclude = ["skills"]' \
+        "${proof_dir}/excluded-ruff.toml"
+    expect_failure "Ruff scope" "Ruff configuration contains missing or divergent keys" \
+        verify_configuration "${proof_dir}/excluded-ruff.toml" .github/workflows/quality.yml
+
+    cp pyproject.toml "${proof_dir}/omitted-coverage.toml"
+    sed -i '/show_missing = true/a omit = ["scripts"]' \
+        "${proof_dir}/omitted-coverage.toml"
+    expect_failure "coverage scope" \
+        "coverage report configuration contains missing or divergent keys" \
+        verify_configuration "${proof_dir}/omitted-coverage.toml" .github/workflows/quality.yml
+
+    cp docs/engineering-exceptions.md "${proof_dir}/active-exceptions.md"
+    sed -i '/^None\.$/a\
+\
+### EX-1\
+- **Status:** active' "${proof_dir}/active-exceptions.md"
+    expect_failure "exception register" "contains active exceptions" \
+        "${PYTHON_COMMAND[@]}" python scripts/quality_tools.py verify-exceptions \
+        "${proof_dir}/active-exceptions.md"
 
     cp .github/workflows/quality.yml "${proof_dir}/divergent-quality.yml"
     sed -i 's#./scripts/quality prove#uv run ruff check .#' \

@@ -1,0 +1,292 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://python-application-builder.dev/project-guide-schema/v1",
+  "title": "Project Guide version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "assignment_manifest", "project_choices"],
+  "properties": {
+    "schema_version": {"const": "1"},
+    "assignment_manifest": {"$ref": "#/$defs/assignmentManifest"},
+    "project_choices": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "python_runtime",
+        "application_interface",
+        "web_framework",
+        "application_server",
+        "validation_library",
+        "configuration_library",
+        "dependency_manager",
+        "persistence",
+        "database",
+        "orm",
+        "migration_tool",
+        "quality_profile",
+        "test_framework",
+        "http_test_client",
+        "coverage_tool",
+        "formatter",
+        "linter",
+        "type_checker",
+        "application_execution",
+        "test_execution",
+        "deployment_packaging",
+        "authentication",
+        "external_http",
+        "cache",
+        "background_jobs",
+        "message_broker",
+        "logging",
+        "metrics",
+        "tracing",
+        "error_reporting",
+        "ci",
+        "container_orchestrator",
+        "deployment_platform",
+        "secrets_source",
+        "secrets_manager",
+        "additional_components"
+      ],
+      "properties": {
+        "python_runtime": {"$ref": "#/$defs/choiceEntry"},
+        "application_interface": {"$ref": "#/$defs/choiceEntry"},
+        "web_framework": {"$ref": "#/$defs/choiceEntry"},
+        "application_server": {"$ref": "#/$defs/choiceEntry"},
+        "validation_library": {"$ref": "#/$defs/choiceEntry"},
+        "configuration_library": {"$ref": "#/$defs/choiceEntry"},
+        "dependency_manager": {"$ref": "#/$defs/choiceEntry"},
+        "persistence": {"$ref": "#/$defs/choiceEntry"},
+        "database": {"$ref": "#/$defs/choiceEntry"},
+        "orm": {"$ref": "#/$defs/choiceEntry"},
+        "migration_tool": {"$ref": "#/$defs/choiceEntry"},
+        "quality_profile": {"$ref": "#/$defs/choiceEntry"},
+        "test_framework": {"$ref": "#/$defs/choiceEntry"},
+        "http_test_client": {"$ref": "#/$defs/choiceEntry"},
+        "coverage_tool": {"$ref": "#/$defs/choiceEntry"},
+        "formatter": {"$ref": "#/$defs/choiceEntry"},
+        "linter": {"$ref": "#/$defs/choiceEntry"},
+        "type_checker": {"$ref": "#/$defs/choiceEntry"},
+        "application_execution": {"$ref": "#/$defs/choiceEntry"},
+        "test_execution": {"$ref": "#/$defs/choiceEntry"},
+        "deployment_packaging": {"$ref": "#/$defs/choiceEntry"},
+        "authentication": {"$ref": "#/$defs/choiceEntry"},
+        "external_http": {"$ref": "#/$defs/choiceEntry"},
+        "cache": {"$ref": "#/$defs/choiceEntry"},
+        "background_jobs": {"$ref": "#/$defs/choiceEntry"},
+        "message_broker": {"$ref": "#/$defs/choiceEntry"},
+        "logging": {"$ref": "#/$defs/choiceEntry"},
+        "metrics": {"$ref": "#/$defs/choiceEntry"},
+        "tracing": {"$ref": "#/$defs/choiceEntry"},
+        "error_reporting": {"$ref": "#/$defs/choiceEntry"},
+        "ci": {"$ref": "#/$defs/choiceEntry"},
+        "container_orchestrator": {"$ref": "#/$defs/choiceEntry"},
+        "deployment_platform": {"$ref": "#/$defs/choiceEntry"},
+        "secrets_source": {"$ref": "#/$defs/choiceEntry"},
+        "secrets_manager": {"$ref": "#/$defs/choiceEntry"},
+        "additional_components": {"$ref": "#/$defs/choiceEntry"}
+      }
+    },
+    "guide_approval": {"$ref": "#/$defs/guideApproval"}
+  },
+  "$defs": {
+    "assignmentManifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["request", "files"],
+      "properties": {
+        "request": {"type": "string"},
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "sha256"],
+            "properties": {
+              "path": {"type": "string", "minLength": 1},
+              "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+            }
+          }
+        }
+      }
+    },
+    "typedValue": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "name"],
+          "properties": {
+            "kind": {"const": "component"},
+            "name": {"type": "string", "minLength": 1},
+            "version": {"type": "string", "minLength": 1}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "value"],
+          "properties": {
+            "kind": {"const": "literal"},
+            "value": {"type": "string", "minLength": 1}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": {"kind": {"const": "absence"}}
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "items"],
+          "properties": {
+            "kind": {"const": "component_list"},
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name"],
+                "properties": {
+                  "name": {"type": "string", "minLength": 1},
+                  "version": {"type": "string", "minLength": 1}
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "span": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end"],
+      "properties": {
+        "start": {"type": "integer", "minimum": 0},
+        "end": {"type": "integer", "minimum": 1}
+      }
+    },
+    "assignmentRequestSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "evidence", "locator"],
+      "properties": {
+        "kind": {"const": "assignment_request"},
+        "evidence": {"type": "string", "minLength": 1},
+        "locator": {"$ref": "#/$defs/span"}
+      }
+    },
+    "assignmentFileSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "evidence", "locator"],
+      "properties": {
+        "kind": {"const": "assignment_file"},
+        "evidence": {"type": "string", "minLength": 1},
+        "locator": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "start", "end"],
+          "properties": {
+            "path": {"type": "string", "minLength": 1},
+            "start": {"type": "integer", "minimum": 0},
+            "end": {"type": "integer", "minimum": 1}
+          }
+        }
+      }
+    },
+    "userAnswerSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "answer", "evidence", "locator"],
+      "properties": {
+        "kind": {"const": "user_answer"},
+        "answer": {"type": "string", "minLength": 1},
+        "evidence": {"type": "string", "minLength": 1},
+        "locator": {"$ref": "#/$defs/span"}
+      }
+    },
+    "catalogDefaultSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "evidence", "locator"],
+      "properties": {
+        "kind": {"const": "catalog_default"},
+        "evidence": {"type": "string", "minLength": 1},
+        "locator": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["schema_version", "choice"],
+          "properties": {
+            "schema_version": {"const": "1"},
+            "choice": {"type": "string", "minLength": 1}
+          }
+        }
+      }
+    },
+    "source": {
+      "oneOf": [
+        {"$ref": "#/$defs/assignmentRequestSource", "properties": {"kind": {"const": "assignment_request"}}},
+        {"$ref": "#/$defs/assignmentFileSource", "properties": {"kind": {"const": "assignment_file"}}},
+        {"$ref": "#/$defs/userAnswerSource", "properties": {"kind": {"const": "user_answer"}}},
+        {"$ref": "#/$defs/catalogDefaultSource", "properties": {"kind": {"const": "catalog_default"}}}
+      ]
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "value", "source"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "value": {"$ref": "#/$defs/typedValue"},
+        "source": {"$ref": "#/$defs/source"}
+      }
+    },
+    "resolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["selected_value", "incorporated_candidate_ids", "rejected_candidate_ids", "source"],
+      "properties": {
+        "selected_value": {"$ref": "#/$defs/typedValue"},
+        "incorporated_candidate_ids": {
+          "type": "array",
+          "items": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "uniqueItems": true
+        },
+        "rejected_candidate_ids": {
+          "type": "array",
+          "items": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "uniqueItems": true
+        },
+        "source": {"$ref": "#/$defs/userAnswerSource"}
+      }
+    },
+    "choiceEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidates"],
+      "properties": {
+        "candidates": {"type": "array", "items": {"$ref": "#/$defs/candidate"}},
+        "resolution": {"$ref": "#/$defs/resolution"}
+      }
+    },
+    "guideApproval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revision", "confirmed_by", "confirmed_at", "confirmation_evidence"],
+      "properties": {
+        "revision": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "confirmed_by": {"type": "string", "minLength": 1},
+        "confirmed_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "(?:Z|\\+00:00)$"
+        },
+        "confirmation_evidence": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

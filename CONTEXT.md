@@ -5,6 +5,22 @@ authoritative set of project choices before any application files are generated.
 It owns domain language; [docs/engineering.md](docs/engineering.md) owns
 repository engineering and quality requirements.
 
+## Version 1 resolver policy
+
+A fresh, clear Assignment must supply direct or unambiguous evidence for three
+Supported Path anchors: `application_interface=http_json_api`,
+`web_framework=fastapi`, and `persistence=process_memory`. The resolver must not
+infer any of these anchors merely because version 1 has only one Supported
+Path.
+
+When the Assignment supplies no candidate for another fixed Project Choice,
+the resolver records that choice's documented catalog default, including
+explicit absences and empty `additional_components`. A default never overrides
+Assignment evidence and remains visible with its rationale at final review.
+The first implementation slice supports only blocker-free initialization when
+no Project Guide exists; questioning, approval, and existing-guide lifecycle
+behavior remain later slices.
+
 ## Language
 
 **Assignment**:

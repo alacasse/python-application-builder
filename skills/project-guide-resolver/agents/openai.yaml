@@ -1,0 +1,4 @@
+interface:
+  display_name: "Project Guide Resolver"
+  short_description: "Create an evidence-backed Project Guide draft"
+  default_prompt: "Use $project-guide-resolver to create a review-ready Project Guide Draft from my Assignment."
