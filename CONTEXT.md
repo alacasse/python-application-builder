@@ -1,6 +1,9 @@
 # Python Application Builder
 
-This context describes how a requested Python application is turned into an authoritative set of project choices before any application files are generated.
+This context describes how a requested Python application is turned into an
+authoritative set of project choices before any application files are generated.
+It owns domain language; [docs/engineering.md](docs/engineering.md) owns
+repository engineering and quality requirements.
 
 ## Language
 

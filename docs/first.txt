@@ -1,3 +1,11 @@
+STATUS: HISTORICAL DESIGN INPUT — NON-NORMATIVE
+
+This note records the initial design discussion. It contains superseded Python
+3.13, Ruff, basedpyright, security-tool, and quality-command examples. Follow
+[engineering.md](engineering.md) and
+[CONTRIBUTING.md](../CONTRIBUTING.md) for current engineering rules; they prevail
+wherever this note conflicts with them.
+
 Oui. Et il y a une distinction importante à faire :
 
 > **L’arbre de décision choisit le projet. Le fichier-guide devient l’autorité. Les autres composants exécutent ce guide sans refaire les décisions.**
